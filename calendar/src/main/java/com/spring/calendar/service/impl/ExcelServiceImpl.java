@@ -61,13 +61,12 @@ public class ExcelServiceImpl implements ExcelService {
 	 */
 	@Override
 	public CellStyle[][] loadTemplateStyles(String templatePath, Workbook targetWorkbook) throws Exception {
-
 		// 스타일 박스 B2:D5 (4행 x 3열)
 		// 복사한 스타일을 담을 배열
 		CellStyle[][] styles = new CellStyle[4][3];
 
 		try (FileInputStream fis = new FileInputStream(templatePath);
-			 Workbook template = WorkbookFactory.create(fis)) {
+				Workbook template = WorkbookFactory.create(fis)) {
 
 			Sheet sheet = template.getSheetAt(0); // sheet1
 
@@ -116,12 +115,13 @@ public class ExcelServiceImpl implements ExcelService {
 	 */
 	@Override
 	public void makeCalendar(Workbook workbook, int year, int month) throws Exception {
-		CellStyle[][] templateStyles = loadTemplateStyles("C:/workspace/calendar/docs/template.xlsx", workbook);
+		// 디자인 가져오기
+		CellStyle[][] templateStyles = loadTemplateStyles("C:/workspace/calendar/docs/template2.xlsx", workbook);
 
 		Sheet sheet = workbook.createSheet("sheet1");
 
 		// 입력받은 달의 정보 구하기
-		LocalDate firstDay = LocalDate.of(year, month, 1); // 해당 연월의 달력
+		LocalDate firstDay = LocalDate.of(year, month, 1); // 해당 연, 월, 1일의 LocalDate 인스턴스
 		int lastDay = firstDay.lengthOfMonth(); // 해당 달 마지막 날
 
 		// 월=1, 화=2, ... , 일=7
@@ -130,22 +130,21 @@ public class ExcelServiceImpl implements ExcelService {
 		// 몇 주짜리 달인지
 		int weekCount = (startDayOfWeek + lastDay + 6) / 7; // 1일 앞의 빈칸 수 + 날짜 수를 7로 나눠 올림
 
-		System.out.println(year + "년 " + month + "월: 1일 =" + firstDay.getDayOfWeek()
-			+ "(" + startDayOfWeek + "번째 열), 마지막 날 =" + lastDay + "일, " + weekCount + "주");
+		System.out.println(year + "년 " + month + "월: 1일 =" + firstDay.getDayOfWeek() + "(" + startDayOfWeek + "번째 열), 마지막 날 =" + lastDay + "일, " + weekCount + "주");
 
-		writeTitle(workbook, sheet, year, month); // 0행: 년월
+		writeYearMonth(workbook, sheet, year, month); // 0행: 년월
 		
 		writeDayNames(sheet); // 1행: 요일
 		
-		drawBoxes(sheet, templateStyles, weekCount); // 박스 디자인
-		
+		drawBoxes(sheet, templateStyles, weekCount); // 박스 그리기
+
 		writeDays(workbook, sheet, templateStyles, startDayOfWeek, lastDay); // 날짜 숫자 + 토/일 색
 	}
 
 	/**
 	 * 선택한 년월 출력 (0행)
 	 */
-	private void writeTitle(Workbook workbook, Sheet sheet, int year, int month) {
+	private void writeYearMonth(Workbook workbook, Sheet sheet, int year, int month) {
 		Row row = sheet.createRow(0);
 		row.createCell(1).setCellValue(year + "년");
 		row.createCell(2).setCellValue(month + "월");
@@ -164,7 +163,7 @@ public class ExcelServiceImpl implements ExcelService {
 	}
 
 	/**
-	 * 모든 주 * 7요일 박스에 템플릿 디자인 적용
+	 * 모든 주의 요일 박스에 템플릿 디자인 적용
 	 */
 	private void drawBoxes(Sheet sheet, CellStyle[][] templateStyles, int weekCount) {
 		for (int week = 0; week < weekCount; week++) {
@@ -177,7 +176,7 @@ public class ExcelServiceImpl implements ExcelService {
 			    // 4x3 칸을 만들고 스타일 적용
 			    for (int r = 0; r < 4; r++) {
 			    	for (int c = 0; c < 3; c++) {
-			    		// 시트상의 실제 위치 = 박스 시작 위치 + 박스 안 위치
+			    		// 시트 실제 위치 = 박스 시작 위치 + 박스 안 위치
 			    		Cell cell = getOrCreateCell(sheet, startRow + r, startCol + c);
 			    		cell.setCellStyle(templateStyles[r][c]);
 			    	}
