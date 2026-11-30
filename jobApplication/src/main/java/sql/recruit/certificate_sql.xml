@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="certificate">
+
+      <!-- CERTIFICATE 테이블 CertificateVo -->
+      <resultMap type="com.spring.recruit.vo.CertificateVo" id="certificateVo">
+          <id     property="certSeq"      column="CERT_SEQ"/>
+          <id     property="seq"          column="SEQ"/>
+          <result property="qualifiName"  column="QUALIFI_NAME"/>
+          <result property="acquDate"     column="ACQU_DATE"/>
+          <result property="organizeName" column="ORGANIZE_NAME"/>
+      </resultMap>
+
+      <!-- 지원자 한 명의 자격증 목록 -->
+      <select id="selectCertificateList" parameterType="String" resultMap="certificateVo">
+          SELECT CERT_SEQ, SEQ, QUALIFI_NAME, ACQU_DATE, ORGANIZE_NAME
+            FROM CERTIFICATE
+           WHERE SEQ = #{seq}
+           ORDER BY ACQU_DATE
+      </select>
+
+      <!-- 자격증 추가 -->
+      <!-- PK가 (CERT_SEQ, SEQ) 복합키라서 CERT_SEQ는 지원자(SEQ)별로 MAX+1 발급 -->
+      <insert id="insertCertificate" parameterType="com.spring.recruit.vo.CertificateVo">
+          <selectKey keyProperty="certSeq" resultType="String" order="BEFORE">
+              SELECT TO_CHAR(NVL(MAX(TO_NUMBER(CERT_SEQ)), 0) + 1)
+                FROM CERTIFICATE
+               WHERE SEQ = #{seq}
+          </selectKey>
+          INSERT INTO CERTIFICATE (CERT_SEQ, SEQ, QUALIFI_NAME, ACQU_DATE, ORGANIZE_NAME)
+          VALUES (
+              #{certSeq}
+            , #{seq}
+            , #{qualifiName, jdbcType=VARCHAR}
+            , #{acquDate, jdbcType=VARCHAR}
+            , #{organizeName, jdbcType=VARCHAR}
+          )
+      </insert>
+
+      <!-- 자격증 수정 -->
+      <update id="updateCertificate" parameterType="com.spring.recruit.vo.CertificateVo">
+          UPDATE CERTIFICATE
+             SET QUALIFI_NAME  = #{qualifiName, jdbcType=VARCHAR}
+               , ACQU_DATE     = #{acquDate, jdbcType=VARCHAR}
+               , ORGANIZE_NAME = #{organizeName, jdbcType=VARCHAR}
+           WHERE CERT_SEQ = #{certSeq}
+             AND SEQ      = #{seq}
+      </update>
+
+      <!-- 자격증 삭제 -->
+      <delete id="deleteCertificate" parameterType="com.spring.recruit.vo.CertificateVo">
+          DELETE FROM CERTIFICATE
+           WHERE CERT_SEQ = #{certSeq}
+             AND SEQ      = #{seq}
+      </delete>
+
+</mapper>

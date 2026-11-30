@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="education">
+
+      <!-- EDUCATION 테이블 EducationVo -->
+      <resultMap type="com.spring.recruit.vo.EducationVo" id="educationVo">
+          <id     property="eduSeq"      column="EDU_SEQ"/>
+          <id     property="seq"         column="SEQ"/>
+          <result property="schoolName"  column="SCHOOL_NAME"/>
+          <result property="division"    column="DIVISION"/>
+          <result property="startPeriod" column="START_PERIOD"/>
+          <result property="endPeriod"   column="END_PERIOD"/>
+          <result property="major"       column="MAJOR"/>
+          <result property="grade"       column="GRADE"/>
+          <result property="location"    column="LOCATION"/>
+      </resultMap>
+
+      <!-- 지원자 한 명의 학력 목록 -->
+      <select id="selectEducationList" parameterType="String" resultMap="educationVo">
+          SELECT EDU_SEQ, SEQ, SCHOOL_NAME, DIVISION, START_PERIOD, END_PERIOD, MAJOR, GRADE, LOCATION
+            FROM EDUCATION
+           WHERE SEQ = #{seq}
+           ORDER BY START_PERIOD
+      </select>
+
+      <!-- 학력 추가 -->
+      <!-- PK가 (EDU_SEQ, SEQ) 복합키라서 EDU_SEQ는 지원자(SEQ)별로 MAX+1 발급 -->
+      <insert id="insertEducation" parameterType="com.spring.recruit.vo.EducationVo">
+          <selectKey keyProperty="eduSeq" resultType="String" order="BEFORE">
+              SELECT TO_CHAR(NVL(MAX(TO_NUMBER(EDU_SEQ)), 0) + 1)
+                FROM EDUCATION
+               WHERE SEQ = #{seq}
+          </selectKey>
+          INSERT INTO EDUCATION (EDU_SEQ, SEQ, SCHOOL_NAME, DIVISION, START_PERIOD, END_PERIOD, MAJOR, GRADE, LOCATION)
+          VALUES (
+              #{eduSeq}
+	              , #{seq}
+	              , #{schoolName, jdbcType=VARCHAR}
+	              , #{division, jdbcType=VARCHAR}
+	              , #{startPeriod, jdbcType=VARCHAR}
+	              , #{endPeriod, jdbcType=VARCHAR}
+	              , #{major, jdbcType=VARCHAR}
+	              , #{grade, jdbcType=VARCHAR}
+	              , #{location, jdbcType=VARCHAR}
+          )
+      </insert>
+
+      <!-- 학력 수정 -->
+      <update id="updateEducation" parameterType="com.spring.recruit.vo.EducationVo">
+      	UPDATE EDUCATION
+      		SET SCHOOL_NAME = #{schoolName, jdbcType=VARCHAR}
+      			, DIVISION = #{division, jdbcType=VARCHAR}
+                , START_PERIOD = #{startPeriod, jdbcType=VARCHAR}
+                , END_PERIOD = #{endPeriod, jdbcType=VARCHAR}
+                , MAJOR  = #{major, jdbcType=VARCHAR}
+                , GRADE = #{grade, jdbcType=VARCHAR}
+                , LOCATION = #{location, jdbcType=VARCHAR}
+        WHERE EDU_SEQ = #{eduSeq} 
+        AND SEQ = #{seq}
+      </update>
+      
+      <!-- 학력 삭제 -->
+      <delete id="deleteEducation" parameterType="com.spring.recruit.vo.EducationVo">
+      	DELETE FROM EDUCATION
+      	WHERE EDU_SEQ = #{eduSeq}
+      		AND SEQ = #{seq}
+      </delete>
+
+</mapper>

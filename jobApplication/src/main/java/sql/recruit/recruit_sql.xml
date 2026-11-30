@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="recruit">
+      <resultMap type="com.spring.recruit.vo.RecruitVo" id="recruitVo">
+          <result property="seq"  column="SEQ"/>
+          <result property="name" column="NAME"/>
+          <result property="workType" column="WORK_TYPE"/>
+      </resultMap>
+
+      <select id="selectRecruitByNameAndPhone" parameterType="com.spring.recruit.vo.RecruitVo" resultMap="recruitVo">
+          SELECT * FROM RECRUIT
+          WHERE NAME = #{name} AND PHONE = #{phone}
+      </select>
+
+      <!-- 기본정보 신규 저장. MAX+1로 SEQ 생성 -->
+      <insert id="insertRecruit" parameterType="com.spring.recruit.vo.RecruitVo">
+          <selectKey keyProperty="seq" resultType="String" order="BEFORE">
+              SELECT TO_CHAR(NVL(MAX(TO_NUMBER(SEQ)), 0) + 1) FROM RECRUIT
+          </selectKey>
+          INSERT INTO RECRUIT (SEQ, NAME, BIRTH, GENDER, PHONE, EMAIL, ADDR, LOCATION, WORK_TYPE, SUBMIT)
+          VALUES (
+              #{seq}
+            , #{name, jdbcType=VARCHAR}
+            , #{birth, jdbcType=VARCHAR}
+            , #{gender, jdbcType=VARCHAR}
+            , #{phone, jdbcType=VARCHAR}
+            , #{email, jdbcType=VARCHAR}
+            , #{addr, jdbcType=VARCHAR}
+            , #{location, jdbcType=VARCHAR}
+            , #{workType, jdbcType=VARCHAR}
+            , 'N'
+          )
+      </insert>
+
+      <!-- 기본정보 수정 저장. 제출 전(SUBMIT='N')인 지원서만 수정 가능 -->
+      <update id="updateRecruit" parameterType="com.spring.recruit.vo.RecruitVo">
+          UPDATE RECRUIT
+             SET BIRTH     = #{birth, jdbcType=VARCHAR}
+               , GENDER    = #{gender, jdbcType=VARCHAR}
+               , EMAIL     = #{email, jdbcType=VARCHAR}
+               , ADDR      = #{addr, jdbcType=VARCHAR}
+               , LOCATION  = #{location, jdbcType=VARCHAR}
+               , WORK_TYPE = #{workType, jdbcType=VARCHAR}
+           WHERE SEQ = #{seq}
+             AND SUBMIT = 'N'
+      </update>
+</mapper>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="career">
+
+      <!-- CAREER 테이블 CareerVo -->
+      <resultMap type="com.spring.recruit.vo.CareerVo" id="careerVo">
+          <id     property="carSeq"      column="CAR_SEQ"/>
+          <id     property="seq"         column="SEQ"/>
+          <result property="compName"    column="COMP_NAME"/>
+          <result property="location"    column="LOCATION"/>
+          <result property="startPeriod" column="START_PERIOD"/>
+          <result property="endPeriod"   column="END_PERIOD"/>
+          <result property="task"        column="TASK"/>
+          <result property="salary"      column="SALARY"/>
+      </resultMap>
+
+      <!-- 지원자 한 명의 경력 목록 -->
+      <select id="selectCareerList" parameterType="String" resultMap="careerVo">
+          SELECT CAR_SEQ, SEQ, COMP_NAME, LOCATION, START_PERIOD, END_PERIOD, TASK, SALARY
+            FROM CAREER
+           WHERE SEQ = #{seq}
+           ORDER BY START_PERIOD
+      </select>
+
+      <!-- 경력 추가 -->
+      <!-- PK가 (CAR_SEQ, SEQ) 복합키라서 CAR_SEQ는 지원자(SEQ)별로 MAX+1 발급 -->
+      <insert id="insertCareer" parameterType="com.spring.recruit.vo.CareerVo">
+          <selectKey keyProperty="carSeq" resultType="String" order="BEFORE">
+              SELECT TO_CHAR(NVL(MAX(TO_NUMBER(CAR_SEQ)), 0) + 1)
+                FROM CAREER
+               WHERE SEQ = #{seq}
+          </selectKey>
+          INSERT INTO CAREER (CAR_SEQ, SEQ, COMP_NAME, LOCATION, START_PERIOD, END_PERIOD, TASK, SALARY)
+          VALUES (
+              #{carSeq}
+            , #{seq}
+            , #{compName, jdbcType=VARCHAR}
+            , #{location, jdbcType=VARCHAR}
+            , #{startPeriod, jdbcType=VARCHAR}
+            , #{endPeriod, jdbcType=VARCHAR}
+            , #{task, jdbcType=VARCHAR}
+            , #{salary, jdbcType=VARCHAR}
+          )
+      </insert>
+
+      <!-- 경력 수정 -->
+      <update id="updateCareer" parameterType="com.spring.recruit.vo.CareerVo">
+          UPDATE CAREER
+             SET COMP_NAME = #{compName, jdbcType=VARCHAR}
+               , LOCATION = #{location, jdbcType=VARCHAR}
+               , START_PERIOD = #{startPeriod, jdbcType=VARCHAR}
+               , END_PERIOD = #{endPeriod, jdbcType=VARCHAR}
+               , TASK = #{task, jdbcType=VARCHAR}
+               , SALARY = #{salary, jdbcType=VARCHAR}
+           WHERE CAR_SEQ = #{carSeq}
+             AND SEQ = #{seq}
+      </update>
+
+      <!-- 경력 삭제 -->
+      <delete id="deleteCareer" parameterType="com.spring.recruit.vo.CareerVo">
+          DELETE FROM CAREER
+           WHERE CAR_SEQ = #{carSeq}
+             AND SEQ = #{seq}
+      </delete>
+
+</mapper>
