@@ -9,4 +9,5 @@ public interface CareerService {
 	public int saveCareer(RecruitVo recruitVo);
 	public List<CareerVo> selectCareerListBySEQ(String seq);
 	public int deleteCareer(CareerVo careerVo);
+	public String getTotalPeriod(List<CareerVo> careerList);
 }

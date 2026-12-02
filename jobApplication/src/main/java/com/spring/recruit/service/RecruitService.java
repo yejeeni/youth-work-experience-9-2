@@ -7,4 +7,6 @@ public interface RecruitService {
 	public int saveRecruit(RecruitVo recruitVo);
 	public int saveResume(RecruitVo recruitVo);
 	public int deleteRecruit(String seq);
+	
+	public int submitResume(RecruitVo recruitVo);
 }

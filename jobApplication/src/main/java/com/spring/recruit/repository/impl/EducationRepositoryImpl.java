@@ -36,5 +36,10 @@ public class EducationRepositoryImpl implements EducationRepository{
 		return sqlSession.delete("education.deleteEducation", educationVo);
 	}
 
+	@Override
+	public EducationVo selectLatestEducationBySeq(String seq) {
+		return sqlSession.selectOne("education.selectLatestEducationBySeq", seq);
+	}
+
 
 }

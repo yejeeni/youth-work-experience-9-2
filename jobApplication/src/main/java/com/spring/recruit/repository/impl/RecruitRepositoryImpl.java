@@ -28,4 +28,14 @@ public class RecruitRepositoryImpl implements RecruitRepository{
 		return sqlSession.update("recruit.updateRecruit", recruitVo);
 	}
 
+	@Override
+	public int submitResume(RecruitVo recruitVo) {
+		return sqlSession.update("recruit.submitResume", recruitVo);
+	}
+
+	@Override
+	public String selectSubmitBySeq(String seq) {
+		return sqlSession.selectOne("recruit.selectSubmitBySeq", seq);
+	}
+
 }

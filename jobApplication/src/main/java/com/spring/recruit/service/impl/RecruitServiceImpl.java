@@ -12,10 +12,11 @@ import com.spring.recruit.service.RecruitService;
 import com.spring.recruit.vo.RecruitVo;
 
 @Service
-public class RecruitServiceImpl implements RecruitService{
+public class RecruitServiceImpl implements RecruitService {
 
 	@Autowired
 	private RecruitRepository recruitRepository;
+	
 	@Autowired
 	private EducationService educationService;
 	@Autowired
@@ -34,27 +35,59 @@ public class RecruitServiceImpl implements RecruitService{
 		if (recruitVo.getSeq() == null || recruitVo.getSeq().isEmpty()) {
 			return recruitRepository.insertRecruit(recruitVo);
 		}
-		
+
 		// 이미 저장된 지원자는 UPDATE
 		return recruitRepository.updateRecruit(recruitVo);
 	}
 
+	/**
+	 * 저장하기
+	 */
 	@Override
 	@Transactional
 	public int saveResume(RecruitVo recruitVo) {
-		// 1. 기본정보 저장 (신규면 여기서 seq가 생김 -> 아래 학력/경력/자격증의 FK로 사용)
+		if (isSubmitted(recruitVo)) {
+			return 0; // 제출된 지원서는 수정 불가
+		}
+		
 		int resultCnt = saveRecruit(recruitVo);
-
-		// 2. 학력 저장 (INSERT된 학력은 eduSeq가 recruitVo.eduList 안에 채워짐)
 		educationService.saveEducation(recruitVo);
-
-		// 3. 경력 저장
 		careerService.saveCareer(recruitVo);
-
-		// 4. 자격증 저장
 		certificateService.saveCertificate(recruitVo);
-
+		
 		return resultCnt;
+	}
+
+	/**
+	 * 제출하기
+	 */
+	@Override
+	@Transactional
+	public int submitResume(RecruitVo recruitVo) {
+		if (isSubmitted(recruitVo)) {
+			return 0; // 이미 제출됨
+		}
+		
+		// 저장
+		saveRecruit(recruitVo);
+		educationService.saveEducation(recruitVo);
+		careerService.saveCareer(recruitVo);
+		certificateService.saveCertificate(recruitVo);
+		
+		// SUBMIT = 'Y'
+		return recruitRepository.submitResume(recruitVo);
+	}
+
+	/**
+	 * 신규(seq 없음)면 false, 아니면 DB의 SUBMIT 값 확인
+	 */
+	private boolean isSubmitted(RecruitVo recruitVo) {
+		String seq = recruitVo.getSeq();
+		if (seq == null || seq.isEmpty()) {
+			return false;
+		}
+		
+		return "Y".equals(recruitRepository.selectSubmitBySeq(seq));
 	}
 
 	@Override
@@ -62,5 +95,4 @@ public class RecruitServiceImpl implements RecruitService{
 		// TODO Auto-generated method stub
 		return 0;
 	}
-
 }

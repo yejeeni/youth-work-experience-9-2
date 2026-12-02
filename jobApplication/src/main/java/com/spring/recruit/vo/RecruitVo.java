@@ -26,4 +26,9 @@ public class RecruitVo {
 	private List<EducationVo> eduList;
 	private List<CareerVo> careerList;
 	private List<CertificateVo> certificateList;
+	
+	// 화면에서 삭제한 항목들
+	private List<String> deleteEduSeqList;
+	private List<String> deleteCareerSeqList;
+	private List<String> deleteCertSeqList;
 }
