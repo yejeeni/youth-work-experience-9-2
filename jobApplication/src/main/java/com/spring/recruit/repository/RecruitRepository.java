@@ -8,4 +8,5 @@ public interface RecruitRepository {
 	public int updateRecruit(RecruitVo recruitVo);
 	public int submitResume(RecruitVo recruitVo);
 	public String selectSubmitBySeq(String seq);
+	public int selectCountByPhone(String phone);
 }

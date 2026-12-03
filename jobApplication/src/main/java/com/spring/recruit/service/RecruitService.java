@@ -9,4 +9,6 @@ public interface RecruitService {
 	public int deleteRecruit(String seq);
 	
 	public int submitResume(RecruitVo recruitVo);
+	
+	public boolean isDuplicatePhone(String phone);
 }

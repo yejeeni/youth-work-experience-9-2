@@ -8,11 +8,18 @@
 		<result property="workType" column="WORK_TYPE" />
 	</resultMap>
 
-	<select id="selectRecruitByNameAndPhone"
-		parameterType="com.spring.recruit.vo.RecruitVo" resultMap="recruitVo">
+	<!-- 이름, 전화번호로 지원자 조회 -->
+	<select id="selectRecruitByNameAndPhone" parameterType="com.spring.recruit.vo.RecruitVo" resultMap="recruitVo">
 		SELECT * FROM RECRUIT
 		WHERE NAME = #{name} AND PHONE = #{phone}
 	</select>
+	
+	<!-- 전화번호 중복 확인 -->
+	<select id="selectCountByPhone" parameterType="String" resultType="int">
+		SELECT COUNT(*) 
+		FROM RECRUIT
+      	WHERE PHONE = #{phone}
+  	</select>
 
 	<!-- 기본정보 신규 저장. MAX+1로 SEQ 생성 -->
 	<insert id="insertRecruit"

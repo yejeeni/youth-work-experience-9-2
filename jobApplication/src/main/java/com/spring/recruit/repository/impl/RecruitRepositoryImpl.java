@@ -38,4 +38,9 @@ public class RecruitRepositoryImpl implements RecruitRepository{
 		return sqlSession.selectOne("recruit.selectSubmitBySeq", seq);
 	}
 
+	@Override
+	public int selectCountByPhone(String phone) {
+		return sqlSession.selectOne("recruit.selectCountByPhone", phone);
+	}
+
 }
