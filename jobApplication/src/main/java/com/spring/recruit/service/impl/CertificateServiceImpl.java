@@ -25,7 +25,7 @@ public class CertificateServiceImpl implements CertificateService{
 	public int saveCertificate(RecruitVo recruitVo) {
 		int count = 0; // 저장한 건수
 		
-		// DELETE
+		// 화면에서 삭제한 항목 먼저 DELETE
 		if (recruitVo.getDeleteCertSeqList() != null) {
 			logger.info("Certificate 삭제 요청 {}건", recruitVo.getDeleteCertSeqList().size());
 			
@@ -38,6 +38,7 @@ public class CertificateServiceImpl implements CertificateService{
 			}
 		}
 		
+		// 추가/수정할 목록이 없음. 삭제 건수만 return
 		if (recruitVo.getCertificateList() == null) {
 			return count;
 		}
@@ -45,10 +46,11 @@ public class CertificateServiceImpl implements CertificateService{
 		// INSERT / UPDATE
 		for (CertificateVo certificate : recruitVo.getCertificateList()) {
 			if (isEmptyCertificate(certificate)) {
-				continue;
+				continue; // 빈 행은 건너뜀
 			}
-			certificate.setSeq(recruitVo.getSeq());
+			certificate.setSeq(recruitVo.getSeq()); // FK : 어느 지원자의 자격증인지
 
+			// certSeq가 비어 있으면 새로 추가한 자격증 -> INSERT 수행
 			if (certificate.getCertSeq() == null || certificate.getCertSeq().isEmpty()) {
 				count += certificateRepository.insertCertificate(certificate);
 			} else {

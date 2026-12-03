@@ -27,7 +27,7 @@ public class CareerServiceImpl implements CareerService{
 	public int saveCareer(RecruitVo recruitVo) {
 		int count = 0; // 저장한 건수
 		
-		// DELETE
+		// 화면에서 삭제한 항목 먼저 DELETE
 		if (recruitVo.getDeleteCareerSeqList() != null) {
 			logger.info("Career 삭제 요청 {}건", recruitVo.getDeleteCareerSeqList().size());
 			for (String carSeq : recruitVo.getDeleteCareerSeqList()) {
@@ -39,7 +39,7 @@ public class CareerServiceImpl implements CareerService{
 			}
 		}
 
-		
+		// 추가/수정할 목록이 없음. 삭제 건수만 return
 		if (recruitVo.getCareerList() == null) {
 			return count;
 		}
@@ -47,10 +47,11 @@ public class CareerServiceImpl implements CareerService{
 		// INSERT / UPDATE
 		for (CareerVo career : recruitVo.getCareerList()) {
 			if (isEmptyCareer(career)) {
-				continue;
+				continue; // 빈 행은 건너뜀
 			}
-			career.setSeq(recruitVo.getSeq());
+			career.setSeq(recruitVo.getSeq()); // FK : 어느 지원자의 경력인지
 
+			// carSeq가 비어 있으면 새로 추가한 경력 -> INSERT 수행
 			if (career.getCarSeq() == null || career.getCarSeq().isEmpty()) {
 				count += careerRepository.insertCareer(career);
 			} else {

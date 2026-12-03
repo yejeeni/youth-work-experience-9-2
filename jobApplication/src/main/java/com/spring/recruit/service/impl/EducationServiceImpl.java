@@ -25,7 +25,7 @@ public class EducationServiceImpl implements EducationService {
 	public int saveEducation(RecruitVo recruitVo) {
 		int count = 0; // 처리 건수
 
-		// 화면에서 삭제한 학력 먼저 DELETE
+		// 화면에서 삭제한 항목 먼저 DELETE
 		if (recruitVo.getDeleteEduSeqList() != null) {
 			logger.info("Education 삭제 요청 {}건", recruitVo.getDeleteEduSeqList().size());
 			for (String eduSeq : recruitVo.getDeleteEduSeqList()) {
@@ -37,6 +37,7 @@ public class EducationServiceImpl implements EducationService {
 			}
 		}
 
+		// 추가/수정할 목록이 없음. 삭제 건수만 return
 		if (recruitVo.getEduList() == null) {
 			return count;
 		}
@@ -48,7 +49,7 @@ public class EducationServiceImpl implements EducationService {
 			}
 			education.setSeq(recruitVo.getSeq()); // FK : 어느 지원자의 학력인지
 
-			// eduSeq가 비어 있으면 새로 추가한 학력 -> INSERT (eduSeq는 selectKey로 채워짐)
+			// eduSeq가 비어 있으면 새로 추가한 학력 -> INSERT 수행
 			if (education.getEduSeq() == null || education.getEduSeq().isEmpty()) {
 				count += educationRepository.insertEducation(education);
 			} else {

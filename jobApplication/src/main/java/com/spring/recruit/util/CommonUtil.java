@@ -11,9 +11,6 @@ public class CommonUtil {
 	 * 개월 수 계산
 	 */
 	public static long getMonths(String start, String end) {
-		if (isBlank(start) || isBlank(end)) {
-			return 0;
-		}
 		YearMonth startYearMonth = YearMonth.parse(start, FORMAT);
 		YearMonth endYearMonth = YearMonth.parse(end, FORMAT);
 		long months = (endYearMonth.getYear() - startYearMonth.getYear()) * 12
@@ -38,11 +35,11 @@ public class CommonUtil {
 	}
 
 	/**
-	 * 시작~종료 기간 + 1년이 몇년인지 계산
+	 * 시작~종료 기간이 몇년인지 계산
 	 */
 	public static long formatYear(String start, String end) {
 		long months = getMonths(start, end);
-		long years = (months + 1 + 11) / 12;
+		long years = (months+1) / 12; // 시작월 포함하도록 +1
 		return years;
 	}
 
