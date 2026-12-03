@@ -7,6 +7,15 @@
 <%@ include file="/WEB-INF/views/common/common.jsp"%>
 <script type="text/javascript">
 	$j(document).ready(function() {
+		// 셀렉트박스 저장값: <select data-value="저장값"> 의 값으로 option 선택
+		// 값이 없으면 첫 번째 option 유지
+		$j("select[data-value]").each(function() {
+			var v = $j(this).attr("data-value");
+			if (v) {
+				$j(this).val(v);
+			}
+		});
+
 		// 제출된 폼은 로그인 시 수정 불가능
 		if ("${resume.submit}" == "Y") {
 			lockForm();
@@ -19,9 +28,9 @@
 		
 		// ========== 제출 ==========
 		$j("#btnSubmit").on("click", function() {
-			// 필수 입력 정보 확인
-			if (!checkRequired()) {
-				return;
+			// 필수 입력 정보, 포맷 확인
+			if (!checkRequired() || !checkEmail() || !checkBirth() || !checkPeriod() || !checkGrade() || !checkTask()) {
+			    return;
 			}
 			
 			var $frm = $j("#recruitForm");
@@ -45,7 +54,7 @@
 			});
 		});
 		
-		// =========== 제출 폼 잠금 ===========
+		// =========== 제출 폼 잠금 ==========
 		function lockForm() {
 		    var $frm = $j("#recruitForm");
 
@@ -75,9 +84,186 @@
 			
 			return true;
 		}
+		
+		// =========== 이메일 형식 체크 ===========
+		function checkEmail() {
+		    var $email = $j("input[name=email]");
+		    var email = $j.trim($email.val());
+
+		    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+		        alert("올바른 이메일 형식으로 입력하세요. (예: test@test.com)");
+		        $email.focus();
+		        return false;
+		    }
+
+		    return true;
+		}
+		
+		// =========== 생년월일 입력 시 YYYY.MM.DD 자동 포맷 ===========
+	  $j(document).on("input", ".ymd", function() {
+	      var v = $j(this).val().replace(/[^0-9]/g, "").substring(0, 8);
+	      if (v.length > 6) {
+	          v = v.substring(0, 4) + "." + v.substring(4, 6) + "." + v.substring(6); // 1999.01.01
+	      } else if (v.length > 4) {
+	          v = v.substring(0, 4) + "." + v.substring(4); // 1999.01
+	      }
+	      
+	      $j(this).val(v);
+	  });
+
+
+		// =========== 기간 형식/순서 체크 ===========
+
+		// =========== 기간 입력 시 YYYY.MM 자동 포맷 ===========
+		// 숫자만 남기고 4자리 뒤에 '.' 삽입 (202003 -> 2020.03)
+		$j(document).on("input", ".ym", function() {
+			var v = $j(this).val().replace(/[^0-9]/g, "").substring(0, 6); // 숫자만 받고 6자리까지만
+			if (v.length > 4) { // 4자 뒤에 '.' 추가
+				v = v.substring(0, 4) + "." + v.substring(4);
+			}
+			
+			$j(this).val(v);
+		});
+
+		// =========== 기간 형식/순서 체크 ===========
+		function checkPeriod() {
+			var ymReg = /^\d{4}\.(0[1-9]|1[0-2])$/; // 월 01~12
+			var ok = true;
+
+			$j("#recruitForm .ym").each(function() {
+				var v = $j.trim($j(this).val());
+				if (v == "") {
+					return true; // 빈 값은 required로 체크
+				}
+				
+				if (!ymReg.test(v)) {
+					alert("기간은 YYYY.MM 형식으로 입력하세요. (예: 2020.03)");
+					$j(this).focus();
+					ok = false;
+					return false;
+				}
+			});
+			
+			if (!ok) {
+				return false;
+			}
+
+			// 시작, 종료 기간 범위 검사
+			$j("#eduTable tr:gt(0), #careerTable tr:gt(0)").each(function() {
+				var $ym = $j(this).find(".ym");
+				var start = $ym.eq(0).val();
+				var end = $ym.eq(1).val();
+				
+				if (start && end && start > end) {
+					alert("종료 기간이 시작 기간보다 빠릅니다.");
+					$ym.eq(1).focus();
+					ok = false;
+					return false;
+				}
+			});
+
+			return ok;
+		}
+		
+		// ============ 학점 형식 자동 포맷 ============
+		// 숫자만 남기고 1자리 뒤에 '.' 삽입
+		$j(document).on("input", ".grade", function() {
+			var v = $j(this).val().replace(/[^0-9]/g, "").substring(0, 2); // 숫자만 받고 2자리까지만
+			
+			if (v.length > 1) { // 1자 뒤에 '.' 추가
+				v = v.substring(0, 1) + "." + v.substring(1);
+			}
+			
+			$j(this).val(v);
+		});
+		
+		// =========== 학점 형식 체크 ===========
+		function checkGrade() {
+			var gradeReg = /^\d\.\d$/; // 숫자1자리.숫자1자리 (예: 4.0)
+			var ok = true;
+
+			$j("#eduTable .grade").each(function() {
+				var v = $j.trim($j(this).val());
+				if (v == "") {
+					return true; // 빈 값은 required로 체크
+				}
+				
+				// 형식 검사
+				if (!gradeReg.test(v)) {
+					alert("학점은 0.0 형식으로 입력하세요. (예: 4.0)");
+					$j(this).focus();
+					ok = false;
+					return false;
+				}
+				
+				// 범위 검사
+				if (parseFloat(v) > 4.5) {
+					alert("학점은 4.5를 넘을 수 없습니다.");
+					$j(this).focus();
+					ok = false;
+					return false;
+				}
+			});
+
+			return ok;
+		}
+		
+		  // =========== 생년월일 형식 체크 ===========
+		  function checkBirth() {
+		      var $birth = $j("#recruitForm .ymd");
+		      var v = $j.trim($birth.val());
+		      if (v == "") {
+		          return true; // 빈 값은 required로 체크
+		      }
+
+		      // 형식 검사 (월 01~12, 일 01~31)
+		      if (!/^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.test(v)) {
+		          alert("생년월일은 YYYY.MM.DD 형식으로 입력하세요. (예: 1999.01.01)");
+		          $birth.focus();
+		          return false;
+		      }
+
+		      // 실제 존재하는 날짜인지 검사 (2월 30일 같은 값 차단)
+		      var p = v.split(".");
+		      var d = new Date(p[0], p[1] - 1, p[2]);
+		      if (d.getMonth() != p[1] - 1 || d.getDate() != p[2]) {
+		          alert("존재하지 않는 날짜입니다.");
+		          $birth.focus();
+		          return false;
+		      }
+		      return true;
+		  }
+
+		// =========== 부서/직급/직책 형식 체크 ===========
+		// '/'로 구분된 3개 항목이 모두 입력되어야 함 (예: 개발팀/대리/1년차)
+		function checkTask() {
+			var ok = true;
+
+			$j("#careerTable [name=task]").each(function() {
+				var v = $j.trim($j(this).val());
+				if (v == "") {
+					return true; // 경력은 선택 항목이라 빈 값 허용
+				}
+				// 슬래쉬로 분리
+				var parts = v.split("/");
+				var emptyPart = $j.grep(parts, function(p) {
+					return $j.trim(p) == "";
+				});
+				// 항목이 3개여야함
+				if (parts.length != 3 || emptyPart.length > 0) {
+					alert("부서/직급/직책은 '/'(슬래쉬)로 구분하여 입력하세요. (예: 개발팀/대리/1년차)");
+					$j(this).focus();
+					ok = false;
+					return false;
+				}
+			});
+
+			return ok;
+		}
+
 
 		// =========== 저장/제출에서 전송할 데이터 생성 ===========
-		// 기본정보 + 학력/경력/자격증 + 삭제 목록을 하나의 문자열로
+		// 기본정보, 학력, 경력, 자격증, 삭제 목록을 하나의 문자열로 생성
 		function makeParam() {
             // 학력
             var eduParam = [];
@@ -157,6 +343,11 @@
 
 		// =========== 저장 ===========
 		$j("#btnSave").on("click", function() {
+			// 필수 조건, 형식 체크
+			if (!checkRequired() || !checkEmail() || !checkBirth() || !checkPeriod() || !checkGrade() || !checkTask()) {
+			    return;
+			}
+
 			$j.ajax({
 				url : "${ctx}/save",
 				dataType : "json",
@@ -198,6 +389,34 @@
 		});
 
 		// =========== <<항목 추가/삭제>> ===========
+		// 행 삭제 공통 처리
+		// 1. 일부 행만 체크 : 체크된 행 삭제
+		// 2. 모든 행 체크 : 첫 행 하나만 남기고 삭제, 남은 행은 입력값만 비움
+		// DB에 저장된 행(seq 있음)은 저장할 때 DB에서도 지우도록 deleteList에 기억해야 함
+		function deleteRows(tableId, chkName, seqName, deleteList) {
+			var checked = $j("#" + tableId + " input[name=" + chkName + "]:checked");
+			var total = $j("#" + tableId + " input[name=" + chkName + "]").length;
+
+			checked.each(function() {
+				var seq = $j(this).closest("tr").find("[name=" + seqName + "]").val();
+				if (seq) {
+					deleteList.push(seq);
+				}
+			});
+
+			if (checked.length == total) {
+				var $keepRow = checked.first().closest("tr");
+				checked.not(checked.first()).closest("tr").remove();
+
+				// 남은 행 값 비우기
+				$keepRow.find("input[type=text], input[type=hidden]").val("");
+				$keepRow.find("input[type=checkbox]").prop("checked", false);
+				$keepRow.find("select").prop("selectedIndex", 0);
+			} else {
+				checked.closest("tr").remove();
+			}
+		}
+
 		// =========== 학력 ===========
 		// 학력 입력 행 원본 (헤더 다음 첫 번째 행을 복사해 둠)
 		var eduRowTemplate = $j("#eduTable tr:eq(1)").clone();
@@ -219,21 +438,9 @@
 			if (checked.length == 0) {
 				alert("삭제할 학력을 선택하세요.");
 				return;
-				}
-			if (checked.length == total) {
-				alert("학력은 최소 1개 이상 입력해야 합니다.");
-				return;
 			}
-			
-			// DB에 저장된 행(eduSeq 있음)을 삭제했으면 저장할 때 DB에서도 지우도록 기억
-	        checked.each(function() {
-	        	var eduSeq = $j(this).closest("tr").find("[name=eduSeq]").val();
-	        	if (eduSeq) {
-	        		deleteEduSeqList.push(eduSeq);
-	        	}
-	        });
-			
-			checked.closest("tr").remove();
+
+			deleteRows("eduTable", "eduChk", "eduSeq", deleteEduSeqList);
 		});
 		
 		// =========== 경력 ===========
@@ -258,19 +465,8 @@
 				alert("삭제할 경력을 선택하세요.");
 				return;
 			}
-			if (checked.length == total) {
-				alert("경력은 최소 1개 이상 입력해야 합니다.");
-				return;
-			}
-			
-			checked.each(function() {
-	        	var carSeq = $j(this).closest("tr").find("[name=carSeq]").val();
-	        	if (carSeq) {
-	        		deleteCareerSeqList.push(carSeq);
-	        	}
-	        });
-			
-			checked.closest("tr").remove();
+
+			deleteRows("careerTable", "careerChk", "carSeq", deleteCareerSeqList);
 		});
 		
 		// =========== 자격증 ===========
@@ -295,19 +491,8 @@
 				alert("삭제할 자격증을 선택하세요.");
 				return;
 			}
-			if (checked.length == total) {
-				alert("자격증은 최소 1개 이상 입력해야 합니다.");
-				return;
-			}
-			
-			checked.each(function() {
-	        	var certSeq = $j(this).closest("tr").find("[name=certSeq]").val();
-	        	if (certSeq) {
-	        		deleteCertSeqList.push(certSeq);
-	        	}
-	        });
-			
-			checked.closest("tr").remove();
+
+			deleteRows("certTable", "certChk", "certSeq", deleteCertSeqList);
 		});
 			
 	});
@@ -327,14 +512,15 @@
 						<th>이름</th>
 						<td><input type="text" name="name" value="${resume.name}" readonly=""></td>
 						<th>생년월일</th>
-						<td><input type="text" name="birth" value="${resume.birth}" required></td>
+						<td><input type="text" name="birth" class="ymd" value="${resume.birth}" placeholder="YYYY.MM.DD" required></td>
 					</tr>
 					<tr>
 						<th>성별</th>
 						<td>
-							<select name="gender" required>
-								<option value="M" ${resume.gender == 'M' ? 'selected' : ''}>남자</option>
-								<option value="F" ${resume.gender == 'F' ? 'selected' : ''}>여자</option>
+							<select name="gender" data-value="${resume.gender}" required>
+								<c:forEach var="g" items="${genders}">
+									<option value="${g.key}">${g.value}</option>
+								</c:forEach>
 							</select>
 						</td>
 						<th>연락처</th>
@@ -342,24 +528,25 @@
 					</tr>
 					<tr>
 						<th>email</th>
-						<td><input type="text" name="email" value="${resume.email}" required></td>
+						<td><input type="email" name="email" value="${resume.email}" required></td>
 						<th>주소</th>
 						<td><input type="text" name="addr" value="${resume.addr}" required></td>
 					</tr>
 					<tr>
 						<th>희망근무지</th>
 						<td>
-							<select name="location" required>
-								<c:forEach var="r" items="서울,부산,대구,인천,광주,대전,울산,세종,경기,강원,충북,충남,전북,전남,경북,경남,제주">
-									<option value="${r}" ${resume.location == r ? 'selected' : ''}>${r}</option>
+							<select name="location" data-value="${resume.location}" required>
+								<c:forEach var="r" items="${regions}">
+									<option value="${r}">${r}</option>
 								</c:forEach>
 							</select>
 						</td>
 						<th>근무형태</th>
 						<td>
-							<select name="workType" required>
-								<option value="정규직" ${resume.workType == '정규직' ? 'selected' : ''}>정규직</option>
-								<option value="계약직" ${resume.workType == '계약직' ? 'selected' : ''}>계약직</option>
+							<select name="workType" data-value="${resume.workType}" required>
+								<c:forEach var="w" items="${workTypes}">
+									<option value="${w}">${w}</option>
+								</c:forEach>
 							</select>
 						</td>
 					</tr>
@@ -382,6 +569,7 @@
 				</table>
 				</c:if>
 				
+				<br>*생년월일은 YYYY.MM.DD 형식으로 입력하세요. (예: 2020.03.15)
 
 				<!-- 학력 -->
 				<h3>학력</h3>
@@ -409,30 +597,34 @@
 							<input type="hidden" name="eduSeq" value="${edu.eduSeq}">
 						</td>
 						<td>
-							<input type="text" name="eduStartPeriod" value="${edu.startPeriod}" required><br>
+							<input type="text" name="eduStartPeriod" class="ym" value="${edu.startPeriod}" maxlength="7" placeholder="YYYY.MM" required><br>
 							~<br>
-							<input type="text" name="eduEndPeriod" value="${edu.endPeriod}" required>
+							<input type="text" name="eduEndPeriod" class="ym" value="${edu.endPeriod}" maxlength="7" placeholder="YYYY.MM" required>
 						</td>
 						<td>
-							<select name="division" required>
-								<c:forEach var="d" items="재학,중퇴,졸업">
-									<option value="${d}" ${edu.division == d ? 'selected' : ''} >${d}</option>
+							<select name="division" data-value="${edu.division}" required>
+								<c:forEach var="d" items="${eduDivisions}">
+									<option value="${d}">${d}</option>
 								</c:forEach>
 							</select>
 						</td>
 						<td>
 							<input type="text" name="schoolName" value="${edu.schoolName}" required><br>
-							<select name="schoolLocation" required>
-								<c:forEach var="r" items="서울,부산,대구,인천,광주,대전,울산,세종,경기,강원,충북,충남,전북,전남,경북,경남,제주">
-									<option value="${r}" ${edu.location == r ? 'selected' : ''}>${r}</option>
+							<select name="schoolLocation" data-value="${edu.location}" required>
+								<c:forEach var="r" items="${regions}">
+									<option value="${r}">${r}</option>
 								</c:forEach>
 							</select>
 						</td>
 						<td><input type="text" name="major" value="${edu.major}" required></td>
-						<td><input type="text" name="grade" value="${edu.grade}" required></td>
+						<td>
+							<input type="text" name="grade" class="grade" value="${edu.grade}" maxlength="4" placeholder="0.0" required>
+						</td>
 					</tr>
 					</c:forEach>
 				</table>
+				*기간은 YYYY.MM 형식으로 입력하세요. (예: 2020.03)
+				<br>*학점은 0.0 형식으로 입력하세요. (예: 4.0)
 
 				<!-- 경력 -->
 				<h3>경력 (필수 X)</h3>
@@ -459,15 +651,18 @@
 							<input type="hidden" name="carSeq" value="${career.carSeq}">
 						</td>
 						<td>
-							<input type="text" name="careerStartPeriod" value="${career.startPeriod}"> ~<br>
-							<input type="text" name="careerEndPeriod" value="${career.endPeriod}">
+							<input type="text" name="careerStartPeriod" class="ym" value="${career.startPeriod}" maxlength="7" placeholder="YYYY.MM"> ~<br>
+							<input type="text" name="careerEndPeriod" class="ym" value="${career.endPeriod}" maxlength="7" placeholder="YYYY.MM">
 						</td>
 						<td><input type="text" name="compName" value="${career.compName}"></td>
-						<td><input type="text" name="task" value="${career.task}"></td>
+						<td><input type="text" name="task" value="${career.task}" placeholder="부서/직급/직책"></td>
 						<td><input type="text" name="careerLocation" value="${career.location}"></td>
 					</tr>
 					</c:forEach>
 				</table>
+				
+				*기간은 YYYY.MM 형식으로 입력하세요. (예: 2020.03)
+				<br>*부서/직급/직책은 '/'(슬래쉬)로 구분하여 입력하세요. (예: 개발팀/대리/1년차)
 
 				<!-- 자격증 -->
 				<h3>자격증 (필수 X)</h3>
@@ -493,12 +688,13 @@
 							<input type="hidden" name="certSeq" value="${cert.certSeq}">
 						</td>
 						<td><input type="text" name="qualifiName" value="${cert.qualifiName}"></td>
-						<td><input type="text" name="acquDate" value="${cert.acquDate}"></td>
+						<td><input type="text" name="acquDate" class="ym" value="${cert.acquDate}" placeholder="YYYY.MM"></td>
 						<td><input type="text" name="organizeName" value="${cert.organizeName}"></td>
 					</tr>
 					</c:forEach>
 				</table>
-				<br>
+				*기간은 YYYY.MM 형식으로 입력하세요. (예: 2020.03)
+				<br><br>
 			</td>
 		</tr>
 	</table>
