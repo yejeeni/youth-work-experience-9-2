@@ -8,18 +8,33 @@
 <script type="text/javascript">
 	$j(document).ready(function() {
 		// 이름은 한글, 영어만 입력
-		$j("input[name=name]").on("input", function() {
-		    var v = $j(this).val().replace(/[^가-힣a-zA-Z]/g, "");
-		    $j(this).val(v);
+		var isComposing = false;
+
+		function filterName($input) {
+			var cur = $input.val();
+			var v = cur.replace(/[^가-힣a-zA-Z]/g, "");
+			if (v !== cur) {
+				$input.val(v);
+			}
+		}
+
+		$j("input[name=name]").on("compositionstart", function() {
+			isComposing = true;
+		}).on("compositionend", function() {
+			isComposing = false;
+			filterName($j(this));
+		}).on("input", function() {
+			if (isComposing) return;
+			filterName($j(this));
 		});
 		
-		// ========= 전화번호 입력 시 숫자만 입력되게 (최대 11자리)
+		// ========= 전화번호 입력 시 숫자만 입력되게 (최대 11자리) ========= 
 		$j("input[name=phone]").on("input", function() {
 			var v = $j(this).val().replace(/[^0-9]/g, "").substring(0, 11);
 			$j(this).val(v);
 		});
 
-		// ========= 로그인 검사
+		// ========= 로그인 검사 ========= 
 		$j("#loginForm").on("submit", function() {
 			// 이름 한글, 영어인지 검사
 			var $name = $j("input[name=name]");
