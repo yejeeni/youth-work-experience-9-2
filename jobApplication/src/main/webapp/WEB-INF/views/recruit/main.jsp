@@ -26,10 +26,21 @@
 		var deleteCareerSeqList = [];
 		var deleteCertSeqList = [];
 		
-		// ========== 제출 ==========
+		// 유효성 검사 모음
+		function validateForm() {
+			if (!checkRequired() 
+					|| !checkEmail() || !checkBirth() || !checkPeriod() || !checkGrade() 
+					|| !checkTask()
+					|| !isRowFilled()) { 
+				return false;
+			}
+			return true;
+		}
+		
+		// =============== 제출 버튼 ===============
 		$j("#btnSubmit").on("click", function() {
 			// 필수 입력 정보, 포맷 확인
-			if (!checkRequired() || !checkEmail() || !checkBirth() || !checkPeriod() || !checkGrade() || !checkTask()) {
+			if (!validateForm()) {
 			    return;
 			}
 			
@@ -70,6 +81,8 @@
 		    $j("#btnSubmit").prop("disabled", true);
 		}
 		
+		// ================================================
+		// 필수 입력 정보, 포맷 확인 시작
 		// =========== 필수값 체크 ===========
 		function checkRequired() {
 			var empty = $j("#recruitForm").find("input[required]").filter(function() {
@@ -110,9 +123,34 @@
 	      
 	      $j(this).val(v);
 	  });
+		
 
+	  // =========== 생년월일 형식 체크 ===========
+	  function checkBirth() {
+	      var $birth = $j("#recruitForm .ymd");
+	      var v = $j.trim($birth.val());
+	      if (v == "") {
+	          return true; // 빈 값은 required로 체크
+	      }
 
-		// =========== 기간 형식/순서 체크 ===========
+	      // 형식 검사 (월 01~12, 일 01~31)
+	      if (!/^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.test(v)) {
+	          alert("생년월일은 YYYY.MM.DD 형식으로 입력하세요. (예: 1999.01.01)");
+	          $birth.focus();
+	          return false;
+	      }
+
+	      // 실제 존재하는 날짜인지 검사 (2월 30일 같은 값 차단)
+	      var p = v.split(".");
+	      var d = new Date(p[0], p[1] - 1, p[2]);
+	      if (d.getMonth() != p[1] - 1 || d.getDate() != p[2]) {
+	          alert("존재하지 않는 날짜입니다.");
+	          $birth.focus();
+	          return false;
+	      }
+	      return true;
+	  }
+
 
 		// =========== 기간 입력 시 YYYY.MM 자동 포맷 ===========
 		// 숫자만 남기고 4자리 뒤에 '.' 삽입 (202003 -> 2020.03)
@@ -207,32 +245,6 @@
 
 			return ok;
 		}
-		
-		  // =========== 생년월일 형식 체크 ===========
-		  function checkBirth() {
-		      var $birth = $j("#recruitForm .ymd");
-		      var v = $j.trim($birth.val());
-		      if (v == "") {
-		          return true; // 빈 값은 required로 체크
-		      }
-
-		      // 형식 검사 (월 01~12, 일 01~31)
-		      if (!/^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.test(v)) {
-		          alert("생년월일은 YYYY.MM.DD 형식으로 입력하세요. (예: 1999.01.01)");
-		          $birth.focus();
-		          return false;
-		      }
-
-		      // 실제 존재하는 날짜인지 검사 (2월 30일 같은 값 차단)
-		      var p = v.split(".");
-		      var d = new Date(p[0], p[1] - 1, p[2]);
-		      if (d.getMonth() != p[1] - 1 || d.getDate() != p[2]) {
-		          alert("존재하지 않는 날짜입니다.");
-		          $birth.focus();
-		          return false;
-		      }
-		      return true;
-		  }
 
 		// =========== 부서/직급/직책 형식 체크 ===========
 		// '/'로 구분된 3개 항목이 모두 입력되어야 함 (예: 개발팀/대리/1년차)
@@ -249,6 +261,7 @@
 				var emptyPart = $j.grep(parts, function(p) {
 					return $j.trim(p) == "";
 				});
+				
 				// 항목이 3개여야함
 				if (parts.length != 3 || emptyPart.length > 0) {
 					alert("부서/직급/직책은 '/'(슬래쉬)로 구분하여 입력하세요. (예: 개발팀/대리/1년차)");
@@ -258,6 +271,36 @@
 				}
 			});
 
+			return ok;
+		}
+		// ========= 필수 입력 정보, 포맷 확인 끝 =========
+		// ================================================
+			
+		// ========= 작성 중인 행 모두 채웠는지 체크 =========
+		function isRowFilled() {
+			var ok = true;
+			$j("#careerTable tr:gt(0), #certTable tr:gt(0)").each(function() { // 학력은 필수 조건에서 검사 중
+				
+				var $inputs = $j(this).find("input[type=text]"); // 입력칸
+				
+				var $filled = $inputs.filter(function() {
+					return $j.trim($j(this).val()) != "";
+				});
+				
+				// 작성하다 만 행인지 검사
+				if ($filled.length > 0 && $filled.length < $inputs.length) { // 0보다는 큰데 전체 항목 수보다 적게 채워짐
+					var $empty = $inputs.filter(function() {
+						return $j.trim($j(this).val()) == ""; // 빈칸 반환
+					});
+						
+					alert("작성 중인 항목의 모든 칸을 입력해주세요.");
+	                $empty.first().focus();
+	                    
+	                ok = false;
+	                return false;
+				}
+			});
+			
 			return ok;
 		}
 
@@ -343,8 +386,7 @@
 
 		// =========== 저장 ===========
 		$j("#btnSave").on("click", function() {
-			// 필수 조건, 형식 체크
-			if (!checkRequired() || !checkEmail() || !checkBirth() || !checkPeriod() || !checkGrade() || !checkTask()) {
+			if (!validateForm()) {
 			    return;
 			}
 
@@ -388,10 +430,10 @@
 			});
 		});
 
-		// =========== <<항목 추가/삭제>> ===========
-		// 행 삭제 공통 처리
+		// =========== <<화면에서 항목 추가/삭제>> ===========
 		// 1. 일부 행만 체크 : 체크된 행 삭제
 		// 2. 모든 행 체크 : 첫 행 하나만 남기고 삭제, 남은 행은 입력값만 비움
+		// 3. 하나밖에 없는 행을 체크했을 경우에도, 2번처럼 빈 행이 되게
 		// DB에 저장된 행(seq 있음)은 저장할 때 DB에서도 지우도록 deleteList에 기억해야 함
 		function deleteRows(tableId, chkName, seqName, deleteList) {
 			var checked = $j("#" + tableId + " input[name=" + chkName + "]:checked");
@@ -418,7 +460,7 @@
 		}
 
 		// =========== 학력 ===========
-		// 학력 입력 행 원본 (헤더 다음 첫 번째 행을 복사해 둠)
+		// 학력 입력 행 원본 (헤더 다음 첫 번째 행을 복사해둠)
 		var eduRowTemplate = $j("#eduTable tr:eq(1)").clone();
 
 		// 학력 추가 : 빈 입력 행을 표 맨 아래에 붙이기
@@ -562,8 +604,8 @@
 					</tr>	
 					<tr>
 						<td>${educationPeriod}</td>
-						<td>경력 ${careerPeriod}</td>
-						<td>회사내규에 따름</td>
+						<td>${careerPeriod}</td>
+						<td>${expectedSalary}</td>
 						<td>${resume.location}전체<br>${resume.workType}</td>
 					</tr>
 				</table>

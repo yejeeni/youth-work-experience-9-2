@@ -1,5 +1,7 @@
 package com.spring.recruit.service;
 
+import java.util.Map;
+
 import com.spring.recruit.vo.RecruitVo;
 
 public interface RecruitService {
@@ -11,4 +13,6 @@ public interface RecruitService {
 	public int submitResume(RecruitVo recruitVo);
 	
 	public boolean isDuplicatePhone(String phone);
+	
+	public Map<String, String> getSummaryInfo(RecruitVo resume);
 }

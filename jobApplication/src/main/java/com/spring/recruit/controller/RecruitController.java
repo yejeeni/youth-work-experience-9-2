@@ -1,6 +1,5 @@
 package com.spring.recruit.controller;
 
-import java.util.List;
 import java.util.Locale;
 
 import org.slf4j.Logger;
@@ -16,8 +15,6 @@ import com.spring.recruit.service.CareerService;
 import com.spring.recruit.service.CertificateService;
 import com.spring.recruit.service.EducationService;
 import com.spring.recruit.service.RecruitService;
-import com.spring.recruit.vo.CareerVo;
-import com.spring.recruit.vo.EducationVo;
 import com.spring.recruit.vo.RecruitVo;
 
 @Controller
@@ -54,26 +51,18 @@ public class RecruitController {
 			String seq = resume.getSeq();
 			logger.info("로그인 성공 : seq={}", seq);
 			model.addAttribute("msg", "기존 입사 지원서를 불러옵니다.");
-			
-			List<CareerVo> careerList = careerService.selectCareerListBySEQ(seq);
-			
 			model.addAttribute("resume", resume);
 			model.addAttribute("eduList", educationService.selectEducationListBySEQ(seq));
-			model.addAttribute("careerList", careerList);
+			model.addAttribute("careerList", careerService.selectCareerListBySEQ(seq));
 			model.addAttribute("certificateList", certificateService.selectCertificateListBySEQ(seq));
-			
-			// 제출된 폼은 요약 테이블 값 추가
-			if (resume.getSubmit().equals("Y")) {
-				EducationVo latestEducation = educationService.selectLatestEducationBySeq(seq);
-				model.addAttribute("educationPeriod", educationService.getTotalPeriod(latestEducation));
-				model.addAttribute("careerPeriod", careerService.getTotalPeriod(careerList));
-			}
+			model.addAllAttributes(recruitService.getSummaryInfo(resume)); // 제출된 폼은 요약 테이블 값 추가
 		} else {
 			// 이미 등록된 전화번호 + 다른 이름으로 로그인 시도
 			if (recruitService.isDuplicatePhone(recruitVo.getPhone())) {
 				logger.info("로그인 실패 - 중복 전화번호 : phone={}", recruitVo.getPhone());
 				model.addAttribute("msg", "이미 등록된 전화번호입니다. 이름을 확인해주세요.");
 				model.addAttribute("login", recruitVo); // 입력했던 이름, 번호를 화면에 다시 채우기
+				
 				return "recruit/login";
 			}
 			
@@ -82,19 +71,13 @@ public class RecruitController {
 			model.addAttribute("resume", recruitVo);
 		}
 
-		addCodeList(model);
-		return "recruit/main";
-	}
-
-	/**
-	 * main.jsp 셀렉트박스용 코드 목록
-	 * @ModelAttribute로 만들면 /save, /submit의 JSON 응답에도 섞여 나가므로 화면을 띄울 때만 넣음
-	 */
-	private void addCodeList(Model model) {
+		// 화면에 뿌릴 값
 		model.addAttribute("regions", Codes.REGIONS);
 		model.addAttribute("genders", Codes.GENDERS);
 		model.addAttribute("workTypes", Codes.WORK_TYPES);
 		model.addAttribute("eduDivisions", Codes.EDU_DIVISIONS);
+
+		return "recruit/main";
 	}
 
 	/**

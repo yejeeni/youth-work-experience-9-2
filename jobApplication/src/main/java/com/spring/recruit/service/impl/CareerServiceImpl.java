@@ -76,11 +76,16 @@ public class CareerServiceImpl implements CareerService{
 	 */
 	@Override
 	public String getTotalPeriod(List<CareerVo> careerList) {
+		// 경력 없음
+		if (careerList == null || careerList.isEmpty()) {
+			return "경력 없음";
+		}
+		
 		long totalPeriod = 0;
 		for (CareerVo careerVo : careerList) {
 			totalPeriod += CommonUtil.getMonths(careerVo.getStartPeriod(), careerVo.getEndPeriod());
 		}
-		return CommonUtil.formatPeriod(totalPeriod);
+		return "경력 " + CommonUtil.formatPeriod(totalPeriod);
 	}
 
 	private boolean isEmptyCareer(CareerVo career) {
@@ -90,6 +95,4 @@ public class CareerServiceImpl implements CareerService{
                 && CommonUtil.isBlank(career.getTask())
                 && CommonUtil.isBlank(career.getLocation());
 	}
-	
-
 }
